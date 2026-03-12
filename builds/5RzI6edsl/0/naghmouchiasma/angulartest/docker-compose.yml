@@ -1,0 +1,37 @@
+version: "3"
+services:
+  mysql_db_1:
+    image: mysql:5.7
+    container_name: mysql_db_1
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: myway
+    ports:
+      - "3309:3306"
+    volumes:
+      - db_data_1:/var/lib/mysql
+    networks:
+      - app-network_1
+  backendd:
+    build: ./backend
+    container_name: backend_app_1
+    env_file: ./backend/env/development.env
+    ports:
+      - "5001:5000"
+    depends_on:
+      - mysql_db_1
+    networks:
+      - app-network_1
+  frontendd:
+    build: ./client
+    container_name: frontend_app_1
+    ports:
+      - "80:80"
+    depends_on:
+      - backendd
+    networks:
+      - app-network_1
+networks:
+  app-network_1:
+volumes:
+  db_data_1:

@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontendd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontendd
+  template:
+    metadata:
+      labels:
+        app: frontendd
+    spec:
+      containers:
+        - name: frontendd
+          image: {{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}
+          ports:
+            - containerPort: 80
+          env:
+            {{- range .Values.frontend.env }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+      imagePullSecrets:
+        {{- range .Values.frontend.imagePullSecrets }}
+        - name: {{ .name }}
+        {{- end }}

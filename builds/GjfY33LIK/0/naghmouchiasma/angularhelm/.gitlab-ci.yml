@@ -1,0 +1,90 @@
+stages:
+  - build  
+  - push    
+  - deploy   
+  
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  REGISTRY: $CI_REGISTRY
+  BACKEND_IMAGE: registry.gitlab.com/naghmouchiasma/angularhelm/backend
+  FRONTEND_IMAGE: registry.gitlab.com/naghmouchiasma/angularhelm/frontend
+  RELEASE_NAME: myapp
+  CHART_PATH: ./chartangular
+
+# ---------- BUILD BACKEND ----------
+.build_backend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker build -t $BACKEND_IMAGE:latest backend/
+  only:
+    - dev
+  tags:
+    - angularhelm 
+
+# ---------- BUILD FRONTEND ----------
+.build_frontend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    
+    - docker build -t $FRONTEND_IMAGE:latest client/
+  only:
+    - dev
+  tags:
+    - angularhelm
+
+
+
+# ---------- PUSH BACKEND ----------
+.push_backend:
+  stage: push
+  image: docker:latest
+  services:
+    - docker:dind
+  needs: [build_backend]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" $REGISTRY --password-stdin
+    - docker push $BACKEND_IMAGE:latest
+  only:
+    - dev
+  tags:
+    - angularhelm
+
+# ---------- PUSH FRONTEND ----------
+.push_frontend:
+  stage: push
+  image: docker:latest
+  services:
+    - docker:dind
+  needs: [build_frontend]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" $REGISTRY --password-stdin
+    - docker push $FRONTEND_IMAGE:latest
+  only:
+    - dev
+  tags:
+    - angularhelm
+
+# ---------- DEPLOY ----------
+deploy:
+  stage: deploy
+  image: alpine/helm:3.14.0
+  script:
+
+    # Utiliser kubeconfig local de Minikube
+    - export KUBECONFIG=$HOME/.kube/config
+    # Vérifier que le cluster est accessible
+    - kubectl get nodes
+    # Déploiement Helm
+    - helm upgrade --install $RELEASE_NAME $CHART_PATH --namespace default --create-namespace --set backend.image.repository=$BACKEND_IMAGE --set backend.image.tag=latest --set frontend.image.repository=$FRONTEND_IMAGE --set frontend.image.tag=latest --set backend.image.pullSecrets[0].name=gitlab-registry --set frontend.image.pullSecrets[0].name=gitlab-registry 
+  #needs: [push_backend, push_frontend]
+  only:
+    - dev
+  tags:
+    - angularhelm

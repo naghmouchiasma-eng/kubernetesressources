@@ -1,0 +1,36 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  KUBE_NAMESPACE: default
+.build_and_push_frontend:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" $CI_REGISTRY --password-stdin
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE/frontend:latest client/
+    - docker push $CI_REGISTRY_IMAGE/frontend:latest
+  only:
+    - dev
+  tags:
+    - angulartest
+
+deploy_k8s:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  script:
+    - kubectl apply -f frontendd-deployment.yaml
+    - kubectl apply -f backendd-deployment.yaml
+    - kubectl apply -f frontendd-service.yaml
+    - kubectl apply -f backendd-service.yaml
+    - kubectl apply -f ingress.yaml
+  only:
+    - dev 
+  tags:
+    - angulartest

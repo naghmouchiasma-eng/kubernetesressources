@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backendd
+  labels:
+    io.kompose.service: backendd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: backendd
+  template:
+    metadata:
+      labels:
+        io.kompose.service: backendd
+    spec:
+      containers:
+        - name: backend-app-1
+          image: backendd
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:  # <-- هوني تزيد الـ environment variables
+            - name: DB_HOST
+              value: mysql-db-1
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_USER
+              value: root
+            - name: DB_PASSWORD
+              value: rootpass
+            - name: DB_NAME
+              value: myway
+      restartPolicy: Always
+

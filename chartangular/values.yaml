@@ -1,0 +1,29 @@
+mysql:
+  image:
+    repository: mysql
+    tag: "5.7"
+  #rootPassword: rootpass
+  database: myway
+  port: 3306
+  storage: 1Gi
+
+backend:
+  image:
+    repository: registry.gitlab.com/naghmouchiasma/angularkubernetesressources/backend
+    tag: latest
+  port: 5000
+
+frontend:
+  image:
+    repository: registry.gitlab.com/naghmouchiasma/angularkubernetesressources/frontend
+    tag: latest
+  port: 80
+ingress:
+  enabled: true
+  hosts:
+    - host: myapp.local
+      paths:
+        - /
+
+imagePullSecrets:
+  - name: gitlab-registry

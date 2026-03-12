@@ -1,0 +1,14 @@
+[init]
+	defaultBranch = none
+[fetch]
+	recurseSubmodules = false
+[credential]
+	interactive = never
+[gc]
+	autoDetach = false
+[http]
+	extraHeader = X-Gitaly-Correlation-ID: b6ae421ac03e3cb34f5e381852002ff9
+[transfer]
+	bundleURI = true
+[http "https://gitlab.com"]
+	sslCAInfo = /home/user/angularhelm/builds/5RzI6edsl/0/naghmouchiasma/angulartest.tmp/CI_SERVER_TLS_CA_FILE

@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-db-1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-db-1
+  template:
+    metadata:
+      labels:
+        app: mysql-db-1
+    spec:
+      containers:
+        - name: mysql
+          image: {{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: {{ .Values.mysql.rootPassword }}
+            - name: MYSQL_DATABASE
+              value: {{ .Values.mysql.database }}
+          ports:
+            - containerPort: 3306
+      initContainers:
+        - name: init-mysql-auth
+          image: {{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}
+          command:
+            [
+              "sh",
+              "-c",
+              "sleep 10 && mysql -h mysql-db-1 -u root -p{{ .Values.mysql.rootPassword }} -e \"ALTER USER 'root'@'%' IDENTIFIED WITH mysql_native_password BY '{{ .Values.mysql.rootPassword }}'; FLUSH PRIVILEGES;\""
+            ]

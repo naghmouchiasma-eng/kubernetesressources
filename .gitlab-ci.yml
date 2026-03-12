@@ -1,0 +1,90 @@
+stages:
+  - build
+  - push     
+  - deploy
+  - migrate-db 
+ 
+variables:   
+  REGISTRY: registry.gitlab.com/naghmouchiasma/angularkubernetesressources
+  IMAGE_BACKEND: $REGISTRY/backend
+  IMAGE_FRONTEND: $REGISTRY/frontend
+
+.push_images:
+  stage: push
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    # Login au GitLab Container Registry
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $REGISTRY
+    
+    # Build backend
+    - docker build -t $IMAGE_BACKEND:latest ./backend
+    # Build frontend 
+    - docker build -t $IMAGE_FRONTEND:latest ./client
+
+    # Push images
+    - docker push $IMAGE_BACKEND:latest
+    - docker push $IMAGE_FRONTEND:latest
+
+
+
+.deploy_helm:
+  stage: deploy
+  image: dtzar/helm-kubectl:3.12.0
+  #before_script:
+   # - mkdir -p ~/.kube
+    #- echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+    #- kubectl config view
+    #- kubectl get nodes
+  script:
+
+    # Utiliser kubeconfig local de Minikube
+    - export KUBECONFIG=$HOME/.kube/config
+    # Vérifier que le cluster est accessible
+    - kubectl get nodes
+
+
+    - kubectl version --client
+    #- kubectl delete job mysql-migrate || true
+    - helm upgrade --install myapp ./chartangular --set backend.image.repository=$IMAGE_BACKEND --set frontend.image.repository=$IMAGE_FRONTEND
+  
+  only:
+    - dev
+  tags: 
+    - angularkubernetesressources
+
+ 
+    
+
+migrate-db:
+  stage: migrate-db
+  image: bitnami/kubectl:latest
+  #needs: ["deploy_helm"]
+  script:
+    - export KUBECONFIG=$HOME/.kube/config
+
+    # Attendre que le pod MySQL soit prêt
+    - echo "Attente du pod MySQL..."
+    - |
+      until kubectl get pods -l app=mysql-db -o jsonpath="{.items[0].status.phase}" 2>/dev/null | grep -q "Running"; do
+        echo "MySQL n'est pas encore prêt..."; sleep 5;
+      done
+
+    # Récupérer le nom du pod MySQL dynamiquement
+    - POD_NAME=$(kubectl get pods -l app=mysql-db -o jsonpath="{.items[0].metadata.name}")
+
+    # Vérifier que le fichier SQL existe dans le repo
+    - test -f ./backend/sql_dump.sql || (echo " Fichier ./backend/sql_dump.sql introuvable" && exit 1)
+
+    # Importer le dump SQL dans MySQL via kubectl exec
+    - echo "Import du dump SQL dans le pod $POD_NAME..."
+    - kubectl exec -i $POD_NAME -- mysql -h 127.0.0.1 -P 3306 -u root -prootpass myway < ./backend/sql_dump.sql
+
+  only:
+    - dev
+ 
+  tags:
+    - angularkubernetesressources

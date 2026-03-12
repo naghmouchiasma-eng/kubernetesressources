@@ -1,0 +1,65 @@
+# values.yaml
+
+# ----------------------
+# Backend configuration
+# ----------------------
+backend:
+  image:
+    repository: registry.gitlab.com/naghmouchiasma/angularhelm/backend
+    tag: latest
+    pullSecrets:
+      - name: gitlab-registry
+  service:
+    type: ClusterIP
+    port: 5000
+  env:
+    DB_HOST: mysql-db-1       # nom du service MySQL
+    DB_PORT: 3306
+    DB_USER: root
+    DB_PASSWORD: rootpass
+    DB_NAME: myway
+
+# ----------------------
+# Frontend configuration
+# ----------------------
+frontend:
+  image:
+    repository: registry.gitlab.com/naghmouchiasma/angularhelm/frontend
+    tag: latest
+    pullSecrets:
+      - name: gitlab-registry
+  service:
+    type: ClusterIP
+    port: 4200
+  env:
+   - name: BACKEND_HOST
+     value: "backendd"
+   - name: BACKEND_PORT
+     value: "5000"   # هنا ممكن تخليها بدون "" أيضا، لأن رقم كـ string
+
+
+# ----------------------
+# MySQL configuration
+# ----------------------
+mysql:
+  image:
+    repository: mysql
+    tag: "8.0"
+  service:
+    type: ClusterIP
+    port: 3306
+  rootPassword: rootpass
+  database: myway
+  user: root
+  # pas de password pour simplicity, mais tu peux le sécuriser
+
+# ----------------------
+# Ingress (optionnel)
+# ----------------------
+ingress:
+  enabled: true
+  hosts:
+    - host: myapp.local
+      paths:
+        - /
+
